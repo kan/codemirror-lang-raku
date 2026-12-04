@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-04
+
 ### Bug fixes
 
 - After an edit that makes a heredoc's opener no longer open it, such as
@@ -316,6 +318,7 @@ First release.
 - Completion of keywords and of the commonly used built-in types,
   routines, methods and special variables
 
+[0.5.1]: https://github.com/kan/codemirror-lang-raku/releases/tag/v0.5.1
 [0.5.0]: https://github.com/kan/codemirror-lang-raku/releases/tag/v0.5.0
 [0.4.1]: https://github.com/kan/codemirror-lang-raku/releases/tag/v0.4.1
 [0.4.0]: https://github.com/kan/codemirror-lang-raku/releases/tag/v0.4.0
