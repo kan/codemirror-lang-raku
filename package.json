@@ -47,7 +47,7 @@
   "dependencies": {
     "@codemirror/language": "^6.0.0",
     "@codemirror/state": "^6.0.0",
-    "@lezer/common": "^1.0.0",
+    "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.0.0",
     "@lezer/lr": "^1.4.12"
   },

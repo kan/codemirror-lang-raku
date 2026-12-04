@@ -377,37 +377,29 @@ describe("incremental parsing", () => {
                   assert.AssertionError)
   })
 
-  // Issue 29, a known limitation. Commenting out the opener of the
-  // fourth `say #`{ … } q:to"END";` leaves a run of elements of the old
-  // tree that starts with the text of its heredoc to be reused, so the
-  // text stays where a full parse reads code. Few of the openers do
-  // this, and which ones depends on where the runs end: pick another one
-  // when heredocs.raku changes (see AGENTS.md). It takes a change to
-  // @lezer/common (https://code.haverbeke.berlin/lezer/lezer/issues/79).
-  // When the tokens no longer differ, this case can check
-  // that they are the same.
-  it("keeps the text of a heredoc whose opener an edit took away (issue 29)", () => {
+  // Issue 29. Before @lezer/common 1.5.7, a run of elements of the old
+  // tree recorded the context hash of the end of the repeat it was in,
+  // not of its own start. Commenting out the line of a heredoc opener
+  // could then reuse a run that starts with the text of the heredoc, and
+  // the text stayed a heredoc where a full parse reads code
+  // (https://code.haverbeke.berlin/lezer/lezer/issues/79). Commenting
+  // out `my $plain = q:to/END/;` leaves an error in the text read as
+  // code, and the tokens still have to be the same.
+  it("reads the text of a heredoc as code after an edit took its opener away (issue 29)", () => {
     let parser = rakuLanguage.parser
-    let prev = fs.readFileSync(path.join(caseDir, "fixtures", "heredocs.raku"), "utf8").repeat(6), at = -1
-    for (let n = 0; n < 4; n++) at = prev.indexOf("say #`{", at + 1)
-    let doc = prev.slice(0, at) + "# " + prev.slice(at), old = parser.parse(prev)
-    let incremental = reparseAfterInsert(old, doc, at, 2)
-    let a = tokenList(incremental), b = tokenList(parser.parse(doc)), i = firstDifference(a, b)
-    assert.ok(i < a.length || i < b.length, "the case no longer makes the tokens differ")
-    // The first token that differs is the old text, and a node of the old
-    // tree that was reused starts with it.
-    let text = i < a.length ? incremental.resolveInner(a[i].from, 1) : null
-    while (text && text.name != "Heredoc") text = text.parent
-    assert.ok(text, "the tokens differ outside the text of a heredoc: pick another opener (see AGENTS.md)")
-    let nodes = nodesOf(old), reused = false
-    let find = (node, start) => {
-      if (start == text.from && nodes.has(node)) reused = true
-      else if (node instanceof Tree && start <= text.from && start + node.length > text.from)
-        node.children.forEach((child, k) => find(child, start + node.positions[k]))
+    let prev = fs.readFileSync(path.join(caseDir, "fixtures", "heredocs.raku"), "utf8").repeat(6)
+    let old = parser.parse(prev), texts = new Set(), openers = 0
+    old.iterate({enter(node) { if (node.name == "Heredoc") texts.add(node.from) }})
+    for (let at = 0; at < prev.length; at = prev.indexOf("\n", at) + 1 || prev.length) {
+      let end = prev.indexOf("\n", at), line = prev.slice(at, end)
+      // The text of a heredoc starts at the end of the line that opens it.
+      if (!texts.has(end)) continue
+      openers++
+      let doc = prev.slice(0, at) + "# " + prev.slice(at)
+      assert.strictEqual(tokens(reparseAfterInsert(old, doc, at, 2)), tokens(parser.parse(doc)),
+                         `after commenting out ${JSON.stringify(line)} at ${at}`)
     }
-    find(incremental, 0)
-    assert.strictEqual(text.from, at + 2 + prev.slice(at).indexOf("\n"))
-    assert.ok(reused)
+    assert.ok(openers > 50)
   })
 
   // The line breaks in the text of a quote are not the ones between
