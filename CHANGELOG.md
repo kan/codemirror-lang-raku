@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Bug fixes
+
+- After an edit that makes a heredoc's opener no longer open it, such as
+  commenting out its line, the text of the heredoc is read as code again,
+  as a parse from scratch reads it. This takes `@lezer/common` 1.5.7,
+  which is now the lowest version this package accepts.
+
 ## [0.5.0] - 2026-11-21
 
 ### Bug fixes
