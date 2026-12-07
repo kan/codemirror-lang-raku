@@ -509,6 +509,16 @@ README の「Syntax tree」節は利用者向けの同じ内容なので、こ�
   `@tokens` の小文字始まりのトークン（`identifier`、`whitespace`、`sigil`）と、`"}"` のような
   リテラルの項 ID は取れない。`trackContext` の `shift` は、これらをトークンの先頭の文字で見分けている。
   小文字始まりでも `[@name=...]` を付けたトークン（`radixNumber`）は export される
+- **`trackContext` の `reduce` に `stack` と `input` の引数を書かない（`reduce(context, term)` の形を保つ）。**
+  `@lezer/lr` は 1.4.13 から、`reduce` の引数が 3 つ以上（`stack` を受け取るだけでも該当する）の
+  ときだけ、還元のたびに入力をノードの先頭へ戻す（1.4.12 までは常に戻した）。`test/test.js` の
+  `reduces without taking the input` が引数の数を検査する。CodeMirror の `DocInput` では、
+  戻すたびに文書の塊を取り直すので、全体パースが遅くなる（約 2,000 行で、`input` を取らない形に
+  すると `chunk()` の呼び出しが約 16,000 回から約 13,000 回に、全体パースが約 12 ms から約 9 ms に
+  なった。2026-12-07 に計測）。上流の https://code.haverbeke.berlin/lezer/lezer/issues/80 で、
+  上流を変えずにこちらの `reduce` を合わせることになった。`@lezer/lr` の下限（`^1.4.13`）を
+  下げない。名前の綴りで決まる `Mode`
+  （`pi /2` の `AfterTerm`）は、トークンの `shift` で決め、`Identifier` の `reduce` はそれを残す
 - **`ContextTracker` の `shift` は、読み飛ばすトークン（空白、コメント）でも呼ばれる。** そこで
   文脈を変えると、空白をはさんだだけで `Mode` が変わる。読み飛ばすトークンでは文脈をそのまま返す
 - **`Pod` は子ノードを持つ規則で、`nonBlock` の要素にしている。** 規則の中では空白を読み飛ばさない
