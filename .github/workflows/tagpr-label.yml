@@ -4,12 +4,14 @@
 # it had before the label.
 #
 # The job is the shared workflow of kan/tagpr-scripts ("The tagpr workflow" of
-# scripts/tagpr/README.md). It checks nothing out, so pull_request_target runs
-# no code from the pull request.
+# scripts/tagpr/README.md). It checks nothing out and runs no code from the
+# pull request. It is called on pull_request, not pull_request_target: GitHub
+# blocks pull_request_target in public repositories, and every run of it ends
+# in startup_failure (issue 62).
 name: tagpr-label
 
 on:
-  pull_request_target:
+  pull_request:
     types: [labeled, unlabeled]
 
 permissions: {}
@@ -18,7 +20,7 @@ jobs:
   rebuild:
     # The same commit as the line in tagpr.yml. test.yml checks it with
     # scripts/tagpr/verify-subtree.mjs.
-    uses: kan/tagpr-scripts/.github/workflows/tagpr-label.yml@f95892b128286dd1f84eea57f1e08a17e1f26eb3
+    uses: kan/tagpr-scripts/.github/workflows/tagpr-label.yml@be6095beb0c6fe918900c5e1d38f2309e0b94268
     permissions:
       actions: write        # start tagpr.yml
       pull-requests: write  # mark the release pull request draft
