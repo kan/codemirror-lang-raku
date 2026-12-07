@@ -1299,6 +1299,13 @@ describe("package", () => {
     assert.deepStrictEqual(declarations.match(/["']\.\.?\/[^"']*["']/g), null)
     assert.strictEqual(fs.readFileSync(path.join(dist, "index.d.cts"), "utf8"), declarations)
   })
+
+  // @lezer/lr moves the input to the start of the node before every
+  // reduce of a context tracker whose reduce takes three parameters or
+  // more, which costs CodeMirror's document a chunk of text on each move.
+  it("reduces without taking the input", () => {
+    assert.ok(rakuLanguage.parser.context.reduce.length < 3)
+  })
 })
 
 describe("language support", () => {

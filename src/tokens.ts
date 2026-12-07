@@ -380,7 +380,7 @@ function modeAfterOperator(input: InputStream, offset: number, first: number, se
 // The mode after a token that the terms file has no name for, from its
 // first character. Keywords and identifiers come through here alike;
 // an identifier gets its mode when the Identifier node is reduced,
-// from modeAfter, which also looks at how it is spelled.
+// unless modeAfter has found it to be a term that takes no arguments.
 function modeAfterChar(first: number) {
   if (first == Ch.ParenClose || first == Ch.BracketClose || first == Ch.Dollar || first == Ch.At) return Mode.AfterTerm
   // A capitalized name, taken to be a type.
@@ -407,17 +407,22 @@ function isPairValue(input: InputStream, at: number) {
 // only an operator needs: one can be cut short of the operator
 // characters after it, as the `*` of `*/2` and the `++` of `$i++/2`.
 function modeAfter(term: number, input: InputStream, offset: number, before: Mode, size = 0) {
+  let mode = termModes.get(term)
   // A term that takes no arguments is followed by an operator: pi /2
-  if (term == Identifier) {
+  // The token of a name has no term to go by, and is looked at when it
+  // is shifted, so that the Identifier node can keep the mode when it
+  // is reduced (trackContext.reduce).
+  // A token of no length, which error recovery inserts, is no name.
+  if (term == Identifier || mode == null && size > 0 && term != Operator && term != wordOperator) {
     let end = nameEnd(input, offset)
     // Most names are longer than these, and are not looked at further.
-    if (end - offset <= 4 && termWords.test(word(input, offset, end))) return Mode.AfterTerm
+    if (end > offset && end - offset <= 4 && (term == Identifier || end - offset <= size) &&
+        termWords.test(word(input, offset, end))) return Mode.AfterTerm
   }
   // The value of a pair, as in :ver<1>, can be followed by a term: the
   // import list of `use Foo:ver<1> <a b>`. Spacing decides, as after a name.
   if ((term == rawString || term == quotedString) && input.peek(offset) == Ch.Less && isPairValue(input, offset))
     return Mode.AfterName
-  let mode = termModes.get(term)
   if (mode != null) return mode
   let first = input.peek(offset)
   if (term == Operator || term == wordOperator)
@@ -638,10 +643,14 @@ export const trackContext = new ContextTracker<Context>({
     // The input is at the start of the token, and the stack at its end.
     return context.withMode(modeAfter(term, input, 0, context.mode, stack.pos - input.pos))
   },
-  reduce(context, term, _stack, input) {
-    // The input is at the start of the node that is reduced.
-    return term == Identifier || term == Interpolation ? context.withMode(modeAfter(term, input, 0, context.mode))
-      : context
+  // This takes neither the stack nor the input: @lezer/lr moves the input
+  // to the start of the node before every reduce when it takes either
+  // (it looks at the number of parameters), and that costs
+  // a chunk of the document on each move (lezer issue 80). The shift of
+  // the name's token has looked at how it is spelled.
+  reduce(context, term) {
+    if (term == Identifier) return context.mode == Mode.AfterTerm ? context : context.withMode(Mode.AfterName)
+    return term == Interpolation ? context.withMode(termModes.get(term)!) : context
   },
   // A node that is reused leaves the quote and the regex of the context
   // as they are: the grammar pairs the delimiters that nest in a quote

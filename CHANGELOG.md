@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a parse from scratch reads it. This takes `@lezer/common` 1.5.7,
   which is now the lowest version this package accepts.
 
+### Performance
+
+- Parsing in CodeMirror asks the document for fewer chunks of text: about
+  20 percent fewer on a document of 2,000 lines, and a full parse of one
+  takes about 9 ms instead of about 12 ms. This takes `@lezer/lr`
+  1.4.13, which is now the lowest version this package accepts.
+
 ## [0.5.0] - 2026-11-21
 
 ### Bug fixes
