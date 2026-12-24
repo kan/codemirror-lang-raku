@@ -34,7 +34,7 @@ jobs:
     # the same pull request as the subtree pull. A reusable workflow of another
     # repository is not pinned by actions.lock; test.yml checks this line with
     # scripts/tagpr/verify-subtree.mjs.
-    uses: kan/tagpr-scripts/.github/workflows/tagpr.yml@968ba72f278712042151d6b3b1e269e6eae3e1f1
+    uses: kan/tagpr-scripts/.github/workflows/tagpr.yml@1565578aea2e9f1edd6c32292d782e267e46cadf
     # The most the shared workflow gets. All four are needed.
     permissions:
       contents: write       # push the release branch and the tag
